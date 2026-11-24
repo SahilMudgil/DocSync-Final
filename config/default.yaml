@@ -1,0 +1,45 @@
+# DocSync configuration. Every model name lives here; .env / environment variables can override:
+#   DOCSYNC_PROVIDER=gemini|ollama   DOCSYNC_GEMINI_MODEL=...   DOCSYNC_OLLAMA_MODEL=...
+project:
+  name: docsync
+
+llm:
+  provider: gemini            # judge used by `--mode full`: gemini | ollama  (fake = offline tests only)
+  models:
+    gemini: gemini-3.5-flash-lite   # hosted; 6 keys rotated (GEMINI_API_KEY, GEMINI_API_KEY_2..)
+    ollama: qwen2.5-coder:3b        # open weights on the local GPU (ollama pull qwen2.5-coder:3b)
+  fallback_models:            # used only while the primary returns HTTP 503; reports count calls per model
+    gemini: [gemini-3.1-flash-lite, gemini-3.5-flash]
+  temperature: 0.0
+  timeout_s: 60
+  max_calls_per_run: 40       # hard cap per check; the report says when it is reached
+  max_output_tokens: 768
+  price_per_million: {}       # e.g. {gemini-3.5-flash-lite: [0.30, 2.50]} to report cost; empty = free tier
+
+retrieval:
+  top_k: 3                    # external doc sections judged per changed symbol (+ its own docstring)
+  rrf_k: 60                   # Reciprocal Rank Fusion constant (Cormack et al., 2009)
+  embedding_backend: auto     # auto: dense in full mode, TF-IDF in fast mode | dense | tfidf
+  embedding_model: sentence-transformers/all-MiniLM-L6-v2
+  use_sourcegraph: false      # or set SOURCEGRAPH_URL + SOURCEGRAPH_TOKEN in .env
+  sourcegraph_url: ""
+  sourcegraph_repo: ""
+  callers_limit: 3
+
+analysis:
+  ignore_paths: [tests/, test/, venv/, .venv/, .git/, build/, dist/, docs/_build/, node_modules/,
+                 site-packages/, .docsync_cache/, demo_output/, results/]
+  doc_exclude: [CHANGELOG.md, PLAN.md, CHANGES.md, docs/course/, docs/explain/, docs/submissions/,
+                experiments/, LICENSE]
+  max_code_chars: 4000
+  max_doc_chars: 3000
+  chunk_max_chars: 1500
+
+prompts:
+  judge: V1                   # V1 | V2 (claim-by-claim with worked examples)
+  repair: V1
+
+ci:
+  fail_on_drift: false
+  issue_min_confidence: 0.8
+  strict_min_confidence: 0.8

@@ -1,0 +1,20 @@
+# DocSync benchmark (E1 methods, E2 retrieval). Final numbers: run on the TEST split, once per model.
+#   docsync evaluate --provider gemini            # hosted judge
+#   docsync evaluate --provider ollama            # open-weights judge on the local GPU
+experiment_id: E1_E2
+smoke_test: false
+split: test                  # dev = for tuning prompts/top_k, test = for reported numbers, all = both
+cases_path: experiments/cases/cases.json
+out_dir: experiments/results
+reports_dir: experiments/reports
+
+llm:
+  provider: gemini           # model names come from config/default.yaml unless --model is given
+
+prompts:
+  judge: V1
+
+retrieval:
+  top_k: 3
+  rrf_k: 60
+  embedding_backend: auto

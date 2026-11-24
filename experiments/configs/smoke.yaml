@@ -1,0 +1,15 @@
+# Plumbing check with the scripted test model. Output is stamped smoke_test and is never a result.
+experiment_id: SMOKE_CHECK
+smoke_test: true
+split: dev
+cases_path: experiments/cases/smoke_cases.json
+out_dir: experiments/results/smoke
+reports_dir: experiments/reports/smoke
+
+llm:
+  provider: fake
+
+retrieval:
+  top_k: 3
+  rrf_k: 60
+  embedding_backend: tfidf

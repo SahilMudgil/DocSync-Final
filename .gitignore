@@ -1,0 +1,32 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Secrets: never commit
+.env
+.env.local
+.streamlit/secrets.toml
+
+# Run outputs (regenerate with the CLI)
+.docsync_cache/
+demo_output/
+results/
+experiments/results/smoke/
+experiments/reports/smoke/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db

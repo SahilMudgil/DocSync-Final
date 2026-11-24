@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: |
+          pip install -r requirements.txt
+          pip install -e . --no-deps
+      - name: Lint
+        run: ruff check docsync tests scripts/run_demo.py
+      - name: Tests (offline, no API keys)
+        run: pytest -q --cov=docsync --cov-report=term --cov-report=xml
+      - name: Smoke evaluation (scripted model, not a result)
+        run: docsync evaluate --smoke
+      - name: Before/after demo (fast mode, real git repo)
+        run: docsync demo --out demo_output
+      - uses: actions/upload-artifact@v4
+        if: matrix.python-version == '3.12'
+        with:
+          name: ci-artifacts
+          path: |
+            coverage.xml
+            demo_output/*.json
+            demo_output/*.md
+            demo_output/*.patch
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build slim image and run the CLI inside it
+        run: |
+          docker build --build-arg WITH_ML=false -t docsync:ci .
+          docker run --rm docsync:ci docsync --version
+          docker run --rm docsync:ci docsync demo --out /tmp/demo

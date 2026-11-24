@@ -1,0 +1,22 @@
+diff --git a/examples/demo_project/client.py b/examples/demo_project/client.py
+index 942a808..5c3ab14 100644
+--- a/examples/demo_project/client.py
++++ b/examples/demo_project/client.py
+@@ -2,7 +2,7 @@
+ Client API implementation module.
+ """
+ 
+-def fetch_data(url: str, timeout: int = 40, retries: int = 4) -> dict:
++def fetch_data(url: str, timeout: int = 90, max_retries: int = 4) -> dict:
+     """
+     Fetch payload from specified endpoint.
+     Defaults to a 40 second timeout.
+@@ -10,7 +10,7 @@ def fetch_data(url: str, timeout: int = 40, retries: int = 4) -> dict:
+     """
+     if not url:
+         raise ValueError("URL cannot be empty")
+-    return {"status": 200, "url": url, "timeout": timeout, "retries": retries}
++    return {"status": 200, "url": url, "timeout": timeout, "retries": max_retries}
+ 
+ 
+ def upload_file(filepath: str, max_size_mb: int = 40, compress: bool = True) -> bool:

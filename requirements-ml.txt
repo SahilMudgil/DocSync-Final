@@ -1,0 +1,5 @@
+# Dense retrieval for `--mode full`: all-MiniLM-L6-v2 sentence embeddings + FAISS.
+# Install CPU-only torch first to keep it ~200 MB instead of ~2.5 GB:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+sentence-transformers>=3.0
+faiss-cpu>=1.8

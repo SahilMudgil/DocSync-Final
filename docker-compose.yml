@@ -1,0 +1,32 @@
+# docker compose up                      -> dashboard on http://localhost:8501 (uses Ollama on the host if running)
+# docker compose --profile ollama up     -> also starts Ollama in a container with the NVIDIA GPU
+services:
+  docsync:
+    build: .
+    image: docsync:latest
+    ports: ["8501:8501"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - ./demo_output:/app/demo_output
+      - ./results:/app/results
+      - ./experiments/results:/app/experiments/results
+    restart: unless-stopped
+
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama:0.40.17
+    ports: ["11434:11434"]
+    volumes: ["ollama_models:/root/.ollama"]
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+    restart: unless-stopped
+
+volumes:
+  ollama_models:
