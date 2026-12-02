@@ -104,7 +104,9 @@ def test_run_prompt_lab_end_to_end(tmp_path):
     assert "docstring_completeness_v2" in summary
     assert summary["docstring_completeness_v2"] >= summary["docstring_completeness_v1"]
     assert summary["refactor_compilation_rate"] == 1.0
+    assert summary["refactor_compilation_rate_v2"] == 1.0
     assert summary["explanation_format_adherence"] == 1.0
+    assert summary["explanation_format_adherence_v2"] == 1.0
 
     md_text = res["md_path"].read_text(encoding="utf-8")
     assert "DocSync Prompt Engineering & Prompt Lab Report" in md_text

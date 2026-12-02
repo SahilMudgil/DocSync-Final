@@ -28,5 +28,21 @@ services:
           devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
     restart: unless-stopped
 
+  # Optional local Sourcegraph OSS instance:
+  #   docker compose --profile sourcegraph up
+  # Then set SOURCEGRAPH_URL=http://localhost:7080 and SOURCEGRAPH_TOKEN in .env
+  sourcegraph:
+    profiles: ["sourcegraph"]
+    image: sourcegraph/server:6.12.5040
+    ports:
+      - "7080:7080"
+      - "127.0.0.1:3370:3370"
+    volumes:
+      - sourcegraph_config:/etc/sourcegraph
+      - sourcegraph_data:/var/opt/sourcegraph
+    restart: unless-stopped
+
 volumes:
   ollama_models:
+  sourcegraph_config:
+  sourcegraph_data:

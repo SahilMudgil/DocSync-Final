@@ -59,6 +59,17 @@ class FakeChatModel(ChatModel):
             return f"{header.strip()}\n    return None\n"
         if "explain software code" in system:
             return "1. Purpose: summary.\n2. Inputs: parameters.\n3. Output: return value."
+        if "test engineer writing pytest" in system:
+            mod = re.search(r"Target Module Import Path:\s*(\S+)", user)
+            fn = re.search(r"-\s*([A-Za-z_]\w*)\(", user)
+            mod_name = mod.group(1) if mod else "sample_module"
+            fn_name = fn.group(1) if fn else "target_fn"
+            return (
+                f"import pytest\n"
+                f"import {mod_name}\n\n\n"
+                f"def test_{fn_name}_exists():\n"
+                f"    assert hasattr({mod_name}, '{fn_name}')\n"
+            )
         if "Retrieved Repository Context:" in user:
             loc = re.search(r"\[[^\]]+\]\s*\(([^)]+)\)", user)
             return f"Scripted answer (test model). Most relevant source: {loc.group(1) if loc else 'none'}."

@@ -16,7 +16,7 @@ if str(REPO_ROOT) not in sys.path:  # `streamlit run` puts only dashboard/ on sy
 import streamlit as st  # noqa: E402
 
 from dashboard.ui import state, theme  # noqa: E402
-from dashboard.views import ask, check, demo, evaluation, scan, system  # noqa: E402
+from dashboard.views import ask, check, demo, evaluation, scan, system, testgen  # noqa: E402
 from docsync import __version__  # noqa: E402
 
 st.set_page_config(page_title="DocSync", page_icon=":material/sync_alt:", layout="wide",
@@ -51,6 +51,7 @@ pages = [
     st.Page(check.render, title="Check a repository", icon=":material/difference:", url_path="check"),
     st.Page(scan.render, title="Doc health scan", icon=":material/monitor_heart:", url_path="scan"),
     st.Page(ask.render, title="Ask the repo", icon=":material/forum:", url_path="ask"),
+    st.Page(testgen.render, title="AI test generator", icon=":material/science:", url_path="testgen"),
     st.Page(evaluation.render, title="Evaluation", icon=":material/analytics:", url_path="evaluation"),
     st.Page(system.render, title="System", icon=":material/dns:", url_path="system"),
 ]

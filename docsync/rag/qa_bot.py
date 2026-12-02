@@ -19,7 +19,25 @@ from docsync.retrieval.hybrid import fuse
 from docsync.retrieval.lexical import BM25Retriever
 
 
+def create_qa_bot(
+    chunks: list[DocChunk],
+    provider: str = "gemini",
+    model: str | None = None,
+    cfg: dict | None = None,
+    vectors: Any = None,
+    rag_engine: str = "custom",
+):
+    """Build either the custom hybrid RRF bot or the LangChain + ChromaDB bot."""
+    if rag_engine == "langchain":
+        from docsync.rag.langchain_bot import LangChainQABot
+
+        return LangChainQABot(chunks, provider=provider, model=model, cfg=cfg, vectors=vectors)
+    return RepositoryQABot(chunks, provider=provider, model=model, cfg=cfg, vectors=vectors)
+
+
 class RepositoryQABot:
+    rag_engine = "custom"
+
     def __init__(self, chunks: list[DocChunk], provider: str = "gemini", model: str | None = None,
                  cfg: dict | None = None, vectors: Any = None) -> None:
         self.chunks = chunks

@@ -143,6 +143,56 @@ EXPLAIN_V1_USER = """Function Code:
 3-Line Explanation:"""
 
 
+REFACTOR_V2_SYSTEM = """You are an expert Python refactoring tool focused on reliability and maintainability.
+Refactor the provided function using guard clauses, clear variable names, and explicit type annotations.
+Rules:
+1. Keep the exact same function name, parameter names, and default values.
+2. Preserve identical return values and raised exceptions.
+3. Add a concise one-line docstring if missing.
+4. Output ONLY raw valid Python code with zero markdown fences or prose."""
+
+REFACTOR_V2_USER = """Function Code:
+{code}
+
+Refactored Python Code (raw Python only):"""
+
+
+EXPLAIN_V2_SYSTEM = """You explain software code in a strict 3-line numbered format.
+Rules:
+1. Output EXACTLY 3 non-empty lines, numbered `1.`, `2.`, and `3.`. Do not include a title, intro, or extra lines.
+2. Line 1: Purpose & core behaviour.
+3. Line 2: Input parameters, types, and defaults.
+4. Line 3: Return value, raised exceptions, or side effects.
+
+Example output:
+1. Purpose: Validates the token and loads the user profile.
+2. Inputs: token (str) required, timeout (int=10) optional request timeout.
+3. Output: Returns a User dict; raises ValueError when the token is empty."""
+
+EXPLAIN_V2_USER = """Function Code:
+{code}
+
+Strict 3-Line Explanation:"""
+
+
+TEST_GEN_V1_SYSTEM = """You are an expert Python test engineer writing pytest suites from code and documentation.
+Rules:
+1. Write clean, standalone pytest tests covering: happy-path return values, default parameter behaviour, boundary cases, and documented/raised exceptions using pytest.raises.
+2. Import only standard library modules, pytest, and the target module path provided.
+3. Do not invent functions or arguments that are not in the supplied signatures or documentation.
+4. Output ONLY raw valid Python test code with no markdown fences or surrounding prose."""
+
+TEST_GEN_V1_USER = """Target Module Import Path: {module_path}
+
+Documented Functions & Signatures:
+{symbols_context}
+
+Related External Documentation:
+{docs_context}
+
+Generate the pytest test module (raw Python only):"""
+
+
 EXAMPLE_CHECK_V1_SYSTEM = """You validate documentation code snippets against current Python function signatures.
 Do not execute the code. Check for wrong argument types, renamed parameters, or obsolete API calls.
 Return JSON: {"syntax_ok": true|false, "mismatches": ["<detail>"], "status": "PASS|WARN|FAIL"}"""

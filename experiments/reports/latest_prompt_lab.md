@@ -1,12 +1,12 @@
 # DocSync Prompt Engineering & Prompt Lab Report
-**Date:** `2026-11-24T12:51:44.824351` | **Provider:** `ollama` | **Model:** `qwen2.5-coder:3b`
+**Date:** `2026-12-02T19:50:16.159948` | **Provider:** `ollama` | **Model:** `llama3.2:1b`
 
 ## 1. Summary of Prompt Engineering Experiments
 | Evaluation Task | Metric Measured | Prompt V1 Score | Prompt V2 Score | Delta / Status |
 |---|---|---:|---:|---:|
-| **Docstring Completion** | Completeness (Params, Returns, Raises) | 0.97 | **1.00** | **+2.6%** |
-| **Code Refactoring** | Syntactic Validity (`ast.parse`) | — | **100.0%** | Valid AST Code |
-| **Code Explanation** | 3-Line Format Adherence | — | **25.0%** | Exact Specification |
+| **Docstring Completion** | Completeness (Params, Returns, Raises) | 1.00 | **1.00** | **+0.0%** |
+| **Code Refactoring** | Syntactic Validity (`ast.parse`) | 0.0% | **100.0%** | **+100.0 pp** |
+| **Code Explanation** | 3-Line Format Adherence | 0.0% | **87.5%** | **+87.5 pp** |
 | **Drift Judge Reason** | Claim-by-Claim Verification | Unstructured | **Structured JSON** | Claim Verification |
 
 ## 2. Docstring Completion Breakdown by Function
@@ -14,7 +14,7 @@
 |---|---:|---:|:---:|
 | `fetch_data()` | 1.00 | 1.00 | `+0.00` |
 | `test_client()` | 1.00 | 1.00 | `+0.00` |
-| `send_from_directory()` | 0.80 | 1.00 | `+0.20` |
+| `send_from_directory()` | 1.00 | 1.00 | `+0.00` |
 | `flash()` | 1.00 | 1.00 | `+0.00` |
 | `url_for()` | 1.00 | 1.00 | `+0.00` |
 | `make_response()` | 1.00 | 1.00 | `+0.00` |

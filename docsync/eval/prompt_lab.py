@@ -24,8 +24,12 @@ from docsync.llm.prompts import (
     DRIFT_JUDGE_V2_USER,
     EXPLAIN_V1_SYSTEM,
     EXPLAIN_V1_USER,
+    EXPLAIN_V2_SYSTEM,
+    EXPLAIN_V2_USER,
     REFACTOR_V1_SYSTEM,
     REFACTOR_V1_USER,
+    REFACTOR_V2_SYSTEM,
+    REFACTOR_V2_USER,
 )
 
 # 8 representative seed functions from Flask and DocSync
@@ -173,7 +177,9 @@ def run_prompt_lab(
         "tasks": {
             "docstring_completion": {"v1": [], "v2": []},
             "refactoring": [],
+            "refactoring_v2": [],
             "explanation": [],
+            "explanation_v2": [],
             "drift_judge_v1_vs_v2": [],
         },
         "summary": {},
@@ -209,48 +215,53 @@ def run_prompt_lab(
         })
 
     # -------------------------------------------------------------------------
-    # Task 2: Code Refactoring (REFACTOR_V1)
+    # Task 2: Code Refactoring (REFACTOR_V1 vs REFACTOR_V2)
     # -------------------------------------------------------------------------
-    refactor_compiles = 0
-    for fn in LAB_FUNCTIONS:
-        u_ref = REFACTOR_V1_USER.format(code=fn["code"])
-        resp_ref = chat_model.complete(REFACTOR_V1_SYSTEM, u_ref)
+    def _eval_refactor(sys_prompt: str, usr_prompt: str) -> tuple[int, list[dict[str, Any]]]:
+        compiles_count = 0
+        rows: list[dict[str, Any]] = []
+        for fn in LAB_FUNCTIONS:
+            resp_ref = chat_model.complete(sys_prompt, usr_prompt.format(code=fn["code"]))
+            clean_code = re.sub(r"```python|```", "", resp_ref).strip()
+            try:
+                ast.parse(clean_code)
+                compiles = True
+                compiles_count += 1
+            except Exception:
+                compiles = False
+            rows.append({
+                "func": fn["name"],
+                "compiles": compiles,
+                "chars_original": len(fn["code"]),
+                "chars_refactored": len(clean_code),
+            })
+        return compiles_count, rows
 
-        # Clean potential markdown fences
-        clean_code = re.sub(r"```python|```", "", resp_ref).strip()
-        compiles = False
-        try:
-            ast.parse(clean_code)
-            compiles = True
-            refactor_compiles += 1
-        except Exception:
-            compiles = False
-
-        results["tasks"]["refactoring"].append({
-            "func": fn["name"],
-            "compiles": compiles,
-            "chars_original": len(fn["code"]),
-            "chars_refactored": len(clean_code),
-        })
+    refactor_compiles, results["tasks"]["refactoring"] = _eval_refactor(REFACTOR_V1_SYSTEM, REFACTOR_V1_USER)
+    refactor_compiles_v2, results["tasks"]["refactoring_v2"] = _eval_refactor(REFACTOR_V2_SYSTEM, REFACTOR_V2_USER)
 
     # -------------------------------------------------------------------------
-    # Task 3: 3-Line Code Explanation (EXPLAIN_V1)
+    # Task 3: 3-Line Code Explanation (EXPLAIN_V1 vs EXPLAIN_V2)
     # -------------------------------------------------------------------------
-    explain_adherence = 0
-    for fn in LAB_FUNCTIONS:
-        u_exp = EXPLAIN_V1_USER.format(code=fn["code"])
-        resp_exp = chat_model.complete(EXPLAIN_V1_SYSTEM, u_exp)
-        lines = [ln for ln in resp_exp.strip().splitlines() if ln.strip()]
-        is_3_lines = len(lines) == 3
-        if is_3_lines:
-            explain_adherence += 1
+    def _eval_explain(sys_prompt: str, usr_prompt: str) -> tuple[int, list[dict[str, Any]]]:
+        adherence = 0
+        rows: list[dict[str, Any]] = []
+        for fn in LAB_FUNCTIONS:
+            resp_exp = chat_model.complete(sys_prompt, usr_prompt.format(code=fn["code"]))
+            lines = [ln for ln in resp_exp.strip().splitlines() if ln.strip()]
+            is_3_lines = len(lines) == 3
+            if is_3_lines:
+                adherence += 1
+            rows.append({
+                "func": fn["name"],
+                "line_count": len(lines),
+                "is_3_lines": is_3_lines,
+                "snippet": lines[0] if lines else "",
+            })
+        return adherence, rows
 
-        results["tasks"]["explanation"].append({
-            "func": fn["name"],
-            "line_count": len(lines),
-            "is_3_lines": is_3_lines,
-            "snippet": lines[0] if lines else "",
-        })
+    explain_adherence, results["tasks"]["explanation"] = _eval_explain(EXPLAIN_V1_SYSTEM, EXPLAIN_V1_USER)
+    explain_adherence_v2, results["tasks"]["explanation_v2"] = _eval_explain(EXPLAIN_V2_SYSTEM, EXPLAIN_V2_USER)
 
     # -------------------------------------------------------------------------
     # Task 4: Drift Judge V1 vs V2 (Claim-by-claim verification)
@@ -290,7 +301,9 @@ def run_prompt_lab(
         "docstring_completeness_v2": avg_v2,
         "v2_improvement_pct": round(((avg_v2 - avg_v1) / avg_v1) * 100, 2) if avg_v1 > 0 else 0.0,
         "refactor_compilation_rate": round(refactor_compiles / len(LAB_FUNCTIONS), 4),
+        "refactor_compilation_rate_v2": round(refactor_compiles_v2 / len(LAB_FUNCTIONS), 4),
         "explanation_format_adherence": round(explain_adherence / len(LAB_FUNCTIONS), 4),
+        "explanation_format_adherence_v2": round(explain_adherence_v2 / len(LAB_FUNCTIONS), 4),
     }
     results["usage"] = chat_model.usage.model_dump()
 
@@ -325,6 +338,10 @@ def generate_prompt_lab_markdown(data: Dict[str, Any]) -> str:
     """Render human-readable Markdown report from Prompt Lab results."""
     summ = data.get("summary", {})
     delta = summ.get("v2_improvement_pct", 0.0)
+    r1_pct = summ.get("refactor_compilation_rate", 0.0) * 100
+    r2_pct = summ.get("refactor_compilation_rate_v2", r1_pct / 100.0) * 100
+    e1_pct = summ.get("explanation_format_adherence", 0.0) * 100
+    e2_pct = summ.get("explanation_format_adherence_v2", e1_pct / 100.0) * 100
     lines = [
         "# DocSync Prompt Engineering & Prompt Lab Report",
         *(["> **SMOKE TEST:** scripted test model, not an AI result. Run with `--provider gemini` or `ollama`.", ""]
@@ -335,8 +352,8 @@ def generate_prompt_lab_markdown(data: Dict[str, Any]) -> str:
         "| Evaluation Task | Metric Measured | Prompt V1 Score | Prompt V2 Score | Delta / Status |",
         "|---|---|---:|---:|---:|",
         f"| **Docstring Completion** | Completeness (Params, Returns, Raises) | {summ.get('docstring_completeness_v1', 0.0):.2f} | **{summ.get('docstring_completeness_v2', 0.0):.2f}** | **{delta:+.1f}%** |",
-        f"| **Code Refactoring** | Syntactic Validity (`ast.parse`) | — | **{summ.get('refactor_compilation_rate', 0.0)*100:.1f}%** | Valid AST Code |",
-        f"| **Code Explanation** | 3-Line Format Adherence | — | **{summ.get('explanation_format_adherence', 0.0)*100:.1f}%** | Exact Specification |",
+        f"| **Code Refactoring** | Syntactic Validity (`ast.parse`) | {r1_pct:.1f}% | **{r2_pct:.1f}%** | **{r2_pct - r1_pct:+.1f} pp** |",
+        f"| **Code Explanation** | 3-Line Format Adherence | {e1_pct:.1f}% | **{e2_pct:.1f}%** | **{e2_pct - e1_pct:+.1f} pp** |",
         "| **Drift Judge Reason** | Claim-by-Claim Verification | Unstructured | **Structured JSON** | Claim Verification |",
         "",
         "## 2. Docstring Completion Breakdown by Function",

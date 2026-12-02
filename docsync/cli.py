@@ -95,16 +95,49 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 def cmd_ask(args: argparse.Namespace) -> int:
     from docsync.pipeline import build_index
-    from docsync.rag.qa_bot import RepositoryQABot
+    from docsync.rag.qa_bot import create_qa_bot
 
     cfg = load_config(args.config, _overrides(args))
     index = build_index(args.repo, cfg)
-    bot = RepositoryQABot(index.chunks, provider=cfg["llm"]["provider"], cfg=cfg, vectors=index.vectors)
+    rag_engine = getattr(args, "rag_engine", "custom")
+    vectors = None if rag_engine == "langchain" else index.vectors
+    bot = create_qa_bot(
+        index.chunks,
+        provider=cfg["llm"]["provider"],
+        cfg=cfg,
+        vectors=vectors,
+        rag_engine=rag_engine,
+    )
     resp = bot.answer_query(args.query)
     print(f"\n{resp['answer']}\n\nSources:")
     for c in resp["citations"]:
         print(f"  - {c['file']}:{c['lines']}")
-    print(f"\n({resp['model']}, {resp.get('latency_s', 0)} s)", file=sys.stderr)
+    print(f"\n({resp['model']}, rag={rag_engine}, {resp.get('latency_s', 0)} s)", file=sys.stderr)
+    return 0
+
+
+def cmd_gen_tests(args: argparse.Namespace) -> int:
+    from docsync.testgen import generate_tests_for_file
+
+    cfg = load_config(args.config, _overrides(args))
+    res = generate_tests_for_file(
+        args.target,
+        repo_path=args.repo,
+        provider=cfg["llm"]["provider"],
+        cfg=cfg,
+        out_file=args.out,
+        run_pytest=args.run,
+    )
+    print(f"[DocSync] Generated {res['output_file']} ({res['symbols_count']} symbols, syntax_ok={res['syntax_ok']})")
+    if not res["syntax_ok"]:
+        print(f"[DocSync] Syntax error: {res['syntax_error']}", file=sys.stderr)
+        return 2
+    if res["pytest_exit_code"] is not None:
+        cov = f", coverage={res['coverage_pct']:.0f}%" if res["coverage_pct"] is not None else ""
+        print(f"[DocSync] pytest exit={res['pytest_exit_code']}{cov}")
+        if res["pytest_output"]:
+            print(res["pytest_output"])
+        return 0 if res["pytest_exit_code"] == 0 else 1
     return 0
 
 
@@ -257,8 +290,18 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("ask", help="Ask a question about the repository (RAG with citations)")
     p.add_argument("query")
     p.add_argument("--repo", default=".")
+    p.add_argument("--rag-engine", choices=["custom", "langchain"], default="custom",
+                   help="custom = BM25 + FAISS/TF-IDF RRF; langchain = LangChain LCEL + ChromaDB")
     common(p)
     p.set_defaults(func=cmd_ask)
+
+    p = sub.add_parser("gen-tests", help="Generate pytest tests from Python code and documentation")
+    p.add_argument("target", help="Target Python file (relative to --repo or absolute)")
+    p.add_argument("--repo", default=".")
+    p.add_argument("--out", default=None, help="Output test file path")
+    p.add_argument("--run", action="store_true", help="Run generated tests with pytest-cov")
+    common(p)
+    p.set_defaults(func=cmd_gen_tests)
 
     for name, func, helptext in (("report", cmd_report, "Render a saved result as Markdown"),
                                  ("suggest", cmd_suggest, "Print proposed documentation fixes")):
