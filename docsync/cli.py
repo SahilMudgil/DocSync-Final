@@ -257,6 +257,27 @@ def cmd_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_watch(args: argparse.Namespace) -> int:
+    from docsync.watch import watch_repository
+
+    cfg = load_config(args.config, _overrides(args))
+    res = watch_repository(
+        repo_path=args.repo,
+        cfg=cfg,
+        mode=args.mode,
+        interval_s=args.interval,
+        include_services=not args.no_services,
+        once=args.once,
+    )
+    if args.once and res.get("health"):
+        h = res["health"]
+        print(f"[DocSync Watchdog] overall={h['overall_status']} ({h['default_provider']})")
+        for svc in h["services"]:
+            lat = f"{svc['latency_ms']} ms" if svc["latency_ms"] is not None else "—"
+            print(f"  [{svc['status']:<12}] {svc['service']:<20} {lat:<10} {svc['detail']}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="docsync", description="Detect and repair documentation drift in Python repositories.")
     parser.add_argument("--version", action="version", version=f"docsync {__version__}")
@@ -364,6 +385,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--provider", choices=PROVIDERS)
     p.add_argument("--out", default="demo_output")
     p.set_defaults(func=cmd_demo)
+
+    p = sub.add_parser("watch", help="Monitor repo file changes and service health with Watchdog")
+    p.add_argument("--repo", default=".")
+    p.add_argument("--mode", choices=["fast", "full"], default="fast")
+    p.add_argument("--interval", type=float, default=15.0, help="Service health probe interval in seconds")
+    p.add_argument("--once", action="store_true", help="Run one service health probe and exit")
+    p.add_argument("--no-services", action="store_true", help="Skip service health probes")
+    common(p)
+    p.set_defaults(func=cmd_watch)
     return parser
 
 

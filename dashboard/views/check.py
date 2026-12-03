@@ -49,7 +49,7 @@ def render() -> None:
                                     lambda p: run_check(repo, base, head, cfg, mode=mode, progress=p))
         if res is not None:
             st.session_state["check"] = res
-            st.session_state["check_repo"] = repo
+            st.session_state["check_result_repo"] = repo
 
     res = st.session_state.get("check")
     if res is None:
@@ -57,4 +57,4 @@ def render() -> None:
                 "empty, which is the correct answer.", icon=":material/info:")
         return
     st.caption(f"Result for `{res.repo}` {res.base[:7]} → {res.head[:7]} · created {res.created_at}")
-    results.full(res, "check", repo_path=st.session_state.get("check_repo"))
+    results.full(res, "check", repo_path=st.session_state.get("check_result_repo"))

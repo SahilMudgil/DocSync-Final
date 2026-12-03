@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import streamlit as st
 
 from dashboard.ui import state, theme
 from docsync.config import model_for
+from docsync.watch import append_jsonl, check_services_health, read_recent_jsonl
 
 # (stage, detail) in pipeline order. HTML boxes wrap on a narrow projector, unlike a wide graph that shrinks.
 PIPELINE = [
@@ -104,3 +107,54 @@ def render() -> None:
     st.html(_pipeline())
     st.caption("Fast mode skips the LLM and dense vectors (rules + BM25 + TF-IDF). Full mode runs everything; a "
                "contradiction proven by the rules is reported as DRIFT even if the model disagrees.")
+
+    _watchdog_monitoring(cfg)
+
+
+def _watchdog_monitoring(cfg: dict) -> None:
+    st.subheader("Watchdog & Production Monitoring")
+    root = Path(state.repo_root())
+    health_log = root / ".docsync_cache" / "service_health.jsonl"
+    file_log = root / ".docsync_cache" / "watchdog_events.jsonl"
+
+    if st.button("Run Watchdog health probe", icon=":material/monitor_heart:", key="wd_probe"):
+        snap = check_services_health(cfg)
+        append_jsonl(health_log, snap)
+        st.session_state["wd_health"] = snap
+
+    snap = st.session_state.get("wd_health")
+    if snap is None:
+        recent_health = read_recent_jsonl(health_log, limit=1)
+        snap = recent_health[0] if recent_health else check_services_health(cfg)
+
+    status_badge = "🟢 healthy" if snap["overall_status"] == "healthy" else "🟡 degraded"
+    st.caption(f"Overall status: **{status_badge}** · Checked at `{snap['timestamp']}` · CLI daemon: "
+               "`docsync watch --repo .`")
+    rows = [
+        {
+            "Service": svc["service"],
+            "Status": svc["status"],
+            "Latency": f"{svc['latency_ms']:.1f} ms" if svc["latency_ms"] is not None else "—",
+            "Detail": svc["detail"],
+        }
+        for svc in snap["services"]
+    ]
+    st.dataframe(rows, hide_index=True, width="stretch")
+
+    events = read_recent_jsonl(file_log, limit=10)
+    if events:
+        st.markdown("**Recent Watchdog file events**")
+        ev_rows = [
+            {
+                "Time": ev.get("timestamp", ""),
+                "File": ev.get("file", ""),
+                "Status": ev.get("status", ""),
+                "Drift": ev.get("drift_count", 0),
+                "Match": ev.get("match_count", 0),
+            }
+            for ev in events
+        ]
+        st.dataframe(ev_rows, hide_index=True, width="stretch")
+    else:
+        st.info("No live file-watch events yet. Run `docsync watch --repo .` in a terminal to monitor saves.",
+                icon=":material/visibility:")

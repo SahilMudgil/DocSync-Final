@@ -5,14 +5,19 @@ Runs completely offline using FakeChatModel and TF-IDF embeddings.
 
 from unittest.mock import patch
 
+import pytest
+
 from docsync.cli import main
 from docsync.models import DocChunk
-from docsync.rag.langchain_bot import ChromaVectorStore, LangChainQABot
 from docsync.rag.qa_bot import create_qa_bot
 from docsync.testgen import generate_tests_for_file
 
 
 def test_chroma_vector_store_and_langchain_qa_bot():
+    pytest.importorskip("chromadb")
+    pytest.importorskip("langchain_core")
+    from docsync.rag.langchain_bot import ChromaVectorStore, LangChainQABot
+
     chunks = [
         DocChunk(
             id="c1",
@@ -45,6 +50,10 @@ def test_chroma_vector_store_and_langchain_qa_bot():
 
 
 def test_langchain_qa_bot_empty_corpus():
+    pytest.importorskip("chromadb")
+    pytest.importorskip("langchain_core")
+    from docsync.rag.langchain_bot import LangChainQABot
+
     bot = LangChainQABot([], provider="fake")
     resp = bot.answer_query("Anything?")
     assert resp["citations"] == []
